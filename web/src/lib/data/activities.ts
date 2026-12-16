@@ -34,8 +34,8 @@ export const ACTIVITIES: Activity[] = [
     description:
       "Morning, afternoon and night drives with a professional guide in an open 4x4. The lodge sits on a corridor between the Chobe Forest and the river, five kilometres from the national park, so the game comes to the doorstep. Every itinerary is shaped around what you want to see.",
     included: "Included in the rate",
-    image: "/images/giraffe-tower.jpg",
-    imageAlt: "Four giraffes standing together in open Chobe bush under a clear sky",
+    image: "/images/elephants-game-drive.jpg",
+    imageAlt: "A breeding herd of elephants crossing the open floodplain beside a Xhabe game drive vehicle full of guests",
   },
   {
     slug: "sundowner",

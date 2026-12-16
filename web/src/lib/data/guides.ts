@@ -191,8 +191,8 @@ export const GUIDES: Guide[] = [
       "The lodge sits on a wildlife corridor between the Chobe Forest and the Chobe River, 5 km from Chobe National Park. What that means for game viewing.",
     summary:
       `${LODGE.location.corridor} It is 5 km from Chobe National Park, a park that holds one of the densest elephant populations on earth.`,
-    image: "/images/giraffe-tower.jpg",
-    imageAlt: "A group of giraffe in the bush near Xhabe Safari Lodge",
+    image: "/images/elephants-chobe-floodplain.jpg",
+    imageAlt: "A line of elephants walking along the Chobe floodplain towards the river, with a game drive vehicle beyond",
     sections: [
       {
         heading: "Does game come to the lodge itself?",
