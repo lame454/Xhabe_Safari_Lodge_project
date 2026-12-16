@@ -133,7 +133,7 @@ export const FAQS: Faq[] = [
     question: "How do I book a stay at Xhabe Safari Lodge?",
     answer:
       "Check live availability and request dates on the lodge's website, or contact the lodge directly. Email " +
-      `${CONTACT.email}, call ${CONTACT.phoneDisplay}, or message the same number on WhatsApp. ` +
+      `${CONTACT.email}, call ${CONTACT.phoneDisplay}, or message ${CONTACT.whatsappDisplay} on WhatsApp. ` +
       `${CONTACT.responseTime}. A booking request is confirmed by the lodge before any payment is taken.`,
   },
   {

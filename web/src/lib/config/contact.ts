@@ -41,8 +41,13 @@ export const CONTACT = {
   phoneDisplay: "+267 75 497 183",
   /** E.164 form, for tel: links. */
   phoneE164: "+26775497183",
+  /**
+   * WhatsApp is on a different number from the phone line above, so every
+   * "WhatsApp us" link and any text naming the WhatsApp number reads these.
+   */
+  whatsappDisplay: "+267 71 285 116",
   /** Digits only, no leading +, for wa.me deep links. */
-  whatsappNumber: "26775497183",
+  whatsappNumber: "26771285116",
 
   addressLines: [
     "Plot 1504, Muchenje",

@@ -135,7 +135,8 @@ ${faqLines}
 ## Contact
 
 - Email: ${CONTACT.email}
-- Phone and WhatsApp: ${CONTACT.phoneDisplay}
+- Phone: ${CONTACT.phoneDisplay}
+- WhatsApp: ${CONTACT.whatsappDisplay}
 - Address: ${CONTACT.addressOneLine}
 - Postal: ${CONTACT.postalAddress}
 - ${CONTACT.responseTime}

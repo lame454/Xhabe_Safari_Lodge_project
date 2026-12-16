@@ -73,7 +73,7 @@ export const QUICK_FACTS: QuickFact[] = [
   },
   {
     label: "Contact",
-    value: `${CONTACT.email}. ${CONTACT.phoneDisplay}, also on WhatsApp.`,
+    value: `${CONTACT.email}. Phone ${CONTACT.phoneDisplay}. WhatsApp ${CONTACT.whatsappDisplay}.`,
   },
 ];
 

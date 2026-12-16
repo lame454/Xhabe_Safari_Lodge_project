@@ -29,7 +29,7 @@ const contactDetails = [
   {
     icon: MessageCircle,
     label: "WhatsApp",
-    value: "Message us on WhatsApp",
+    value: CONTACT.whatsappDisplay,
     href: whatsappHref("Hello Xhabe Safari Lodge, I'd like to enquire about a stay."),
   },
   {
