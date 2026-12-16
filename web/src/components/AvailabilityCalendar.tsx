@@ -332,11 +332,11 @@ export default function AvailabilityCalendar({ roomsNeeded, checkIn, checkOut, o
                   } else if (isPast) {
                     tone = "text-base-dark/25 line-through";
                   } else if (!open) {
-                    tone = "text-base-dark/30 line-through bg-base-dark/[0.04]";
+                    tone = "text-red-800/70 line-through bg-red-100";
                   } else if (isPartial) {
                     tone = "text-base-dark bg-amber-50 hover:bg-accent-amber/30 active:bg-accent-amber/30";
                   } else {
-                    tone = "text-base-dark hover:bg-accent-amber/25 active:bg-accent-amber/25";
+                    tone = "text-emerald-900 bg-emerald-50 hover:bg-accent-amber/25 active:bg-accent-amber/25";
                   }
 
                   return (
@@ -373,13 +373,13 @@ export default function AvailabilityCalendar({ roomsNeeded, checkIn, checkOut, o
       <div className="border-t border-base-dark/10 px-4 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 font-body text-[10px] uppercase tracking-wider text-base-dark/50">
           <li className="flex items-center gap-1.5">
-            <span className="w-3 h-3 border border-base-dark/20 bg-white" /> Available
+            <span className="w-3 h-3 border border-emerald-300 bg-emerald-50" /> Available
           </li>
           <li className="flex items-center gap-1.5">
             <span className="w-3 h-3 border border-amber-200 bg-amber-50" /> Limited
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="w-3 h-3 border border-base-dark/10 bg-base-dark/[0.06]" /> Fully booked
+            <span className="w-3 h-3 border border-red-300 bg-red-100" /> Fully booked
           </li>
           <li className="flex items-center gap-1.5">
             <span className="w-3 h-3 bg-accent-amber" /> Your stay
