@@ -53,9 +53,6 @@ export const metadata: Metadata = {
    */
   description:
     "A nine-chalet tented luxury lodge and campsite on a plateau above the Chobe River floodplain in northern Botswana, 5 km from Chobe National Park.",
-  icons: {
-    icon: "/favicon.ico",
-  },
   openGraph: {
     type: "website",
     locale: "en_BW",
