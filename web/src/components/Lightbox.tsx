@@ -108,7 +108,7 @@ export default function Lightbox({ photos, startIndex, onClose }: Props) {
         onClick={(event) => event.stopPropagation()}
       >
         <div className="relative w-full h-[65vh] sm:h-[70vh]">
-          <Image src={photo.src} alt={photo.alt} fill sizes="100vw" className="object-contain" priority />
+          <Image src={photo.src} alt={photo.alt} fill sizes="100vw" quality={90} className="object-contain" priority />
         </div>
         <figcaption className="text-center px-4">
           <p className="font-body text-sm text-white/85 leading-snug">{photo.alt}</p>

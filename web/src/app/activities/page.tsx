@@ -31,6 +31,7 @@ export default async function ActivitiesPage() {
           src="/images/giraffe-tower.jpg"
           alt="Four giraffes standing together in open Chobe bush under a clear sky"
           fill
+          quality={90}
           sizes="100vw"
           priority
           className="object-cover"
@@ -180,6 +181,7 @@ export default async function ActivitiesPage() {
           src="/images/mokoro-chobe-river.jpg"
           alt="Guides poling a mokoro canoe through the Chobe shallows at golden hour"
           fill
+          quality={90}
           sizes="100vw"
           className="object-cover"
         />

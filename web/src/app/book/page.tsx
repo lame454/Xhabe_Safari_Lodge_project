@@ -49,6 +49,7 @@ export default async function BookPage({ searchParams }: PageProps) {
           src="/images/pool-main-building.jpg"
           alt="The pool and main building at Xhabe Safari Lodge under a clear blue sky"
           fill
+          quality={90}
           sizes="100vw"
           priority
           className="object-cover"

@@ -61,6 +61,7 @@ export default function AccommodationPage() {
           src="/images/chalets-plateau-floodplain.jpg"
           alt="Tented chalets on the Xhabe plateau with the Chobe floodplain and river beyond"
           fill
+          quality={90}
           sizes="100vw"
           priority
           className="object-cover"
@@ -166,6 +167,7 @@ export default function AccommodationPage() {
           src="/images/sunset-pool-chalets.jpg"
           alt="Sunset over the pool at Xhabe Safari Lodge with the chalets in silhouette"
           fill
+          quality={90}
           sizes="100vw"
           className="object-cover"
         />

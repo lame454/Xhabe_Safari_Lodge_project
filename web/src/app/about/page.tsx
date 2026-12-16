@@ -25,6 +25,7 @@ export default function AboutPage() {
           src="/images/reception-lounge-golden.jpg"
           alt="The open-sided reception lounge at Xhabe Safari Lodge in late afternoon light, with burnt-orange velvet armchairs"
           fill
+          quality={90}
           sizes="100vw"
           priority
           className="object-cover"
@@ -167,6 +168,7 @@ export default function AboutPage() {
           src="/images/lodge-night-pool.jpg"
           alt="Xhabe Safari Lodge at dusk, the main building glowing warm behind the lit pool"
           fill
+          quality={90}
           sizes="100vw"
           className="object-cover"
         />

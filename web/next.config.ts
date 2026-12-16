@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
 
   images: {
+    // AVIF first: sharper than JPEG at the same file size. Quality 90 is used
+    // for full-width heroes, the gallery and the lightbox; 75 is the default.
+    formats: ["image/avif", "image/webp"],
+    qualities: [75, 90],
     remotePatterns: [
       {
         protocol: "https",

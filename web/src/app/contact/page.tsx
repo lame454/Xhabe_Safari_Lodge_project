@@ -58,6 +58,7 @@ export default function ContactPage() {
             src="/images/lodge-exterior-day.jpg"
             alt="The main building and pool at Xhabe Safari Lodge seen across the lawn"
             fill
+            quality={90}
             sizes="100vw"
             priority
             className="object-cover object-top"

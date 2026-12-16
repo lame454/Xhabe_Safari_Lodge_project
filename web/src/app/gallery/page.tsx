@@ -47,6 +47,7 @@ export default async function GalleryPage({ searchParams }: PageProps) {
             "Sunset over the pool at Xhabe Safari Lodge with the chalets in silhouette"
           }
           fill
+          quality={90}
           sizes="100vw"
           priority
           className="object-cover"
@@ -86,6 +87,7 @@ export default async function GalleryPage({ searchParams }: PageProps) {
           src="/images/main-building-blue-hour.jpg"
           alt="The main building at Xhabe Safari Lodge glowing warm against a deep blue evening sky"
           fill
+          quality={90}
           sizes="100vw"
           className="object-cover"
         />

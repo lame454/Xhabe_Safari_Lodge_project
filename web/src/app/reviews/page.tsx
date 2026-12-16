@@ -30,6 +30,7 @@ export default async function ReviewsPage() {
           src="/images/lounge-open-side.jpg"
           alt="The lounge at Xhabe Safari Lodge, open on two sides to the bush, with wishbone chairs on a wooden deck"
           fill
+          quality={90}
           sizes="100vw"
           priority
           className="object-cover"
@@ -125,6 +126,7 @@ export default async function ReviewsPage() {
           src="/images/sunset-pool-chalets.jpg"
           alt="Sunset over the pool at Xhabe Safari Lodge with the chalets in silhouette"
           fill
+          quality={90}
           sizes="100vw"
           className="object-cover"
         />

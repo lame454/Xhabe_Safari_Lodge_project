@@ -29,6 +29,7 @@ export default function HomePage() {
           src="/images/sunset-pool-chalets.jpg"
           alt="Sunset over the pool at Xhabe Safari Lodge, tented chalets silhouetted against a pink sky and mirrored in the water"
           fill
+          quality={90}
           sizes="100vw"
           priority
           className="object-cover"
@@ -99,6 +100,7 @@ export default function HomePage() {
             src="/images/chalets-plateau-floodplain.jpg"
             alt="Tented chalets on the Xhabe plateau with the Chobe floodplain and river stretching out beyond"
             fill
+            quality={90}
             sizes="100vw"
             className="object-cover"
           />
@@ -214,6 +216,7 @@ export default function HomePage() {
           src="/images/lodge-night-pool.jpg"
           alt="Xhabe Safari Lodge at dusk, the main building glowing warm behind the lit pool"
           fill
+          quality={90}
           sizes="100vw"
           className="object-cover"
         />

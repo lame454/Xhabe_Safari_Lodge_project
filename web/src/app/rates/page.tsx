@@ -37,6 +37,7 @@ export default function RatesPage() {
           src="/images/pool-chalets-floodplain.jpg"
           alt="The swimming pool at Xhabe Safari Lodge with two tented chalets and the Chobe floodplain beyond"
           fill
+          quality={90}
           sizes="100vw"
           priority
           className="object-cover"
@@ -271,6 +272,7 @@ export default function RatesPage() {
           src="/images/main-building-blue-hour.jpg"
           alt="The main building at Xhabe Safari Lodge glowing warm against a deep blue evening sky"
           fill
+          quality={90}
           sizes="100vw"
           className="object-cover"
         />
