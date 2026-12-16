@@ -2,6 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatEmailDate, sendToLodgeInbox, shortReference } from "@/lib/web3forms";
+
+/** Readable names for the package <select> values, for the lodge's email. */
+const PACKAGE_LABELS: Record<string, string> = {
+  "package-1": "Package 1 (1 night)",
+  "package-2": "Package 2 (2 nights)",
+  "package-3": "Package 3 (3 nights)",
+  custom: "Not sure yet",
+};
 
 export default function ContactForm() {
   const router = useRouter();
@@ -35,14 +44,39 @@ export default function ContactForm() {
         body: JSON.stringify(payload),
       });
 
+      const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
         setErrorMsg(body.error ?? "Something went wrong. Please try again.");
         setSubmitting(false);
         return;
       }
 
-      router.push("/contact/success");
+      // Saved, and the WhatsApp alert is on its way. Email the lodge inbox from
+      // the browser (Web3Forms' free plan is browser-only). A failure is only
+      // logged: the enquiry is already in /admin, so the guest moves on.
+      const enquiryId: string = body.enquiry?.id ?? "";
+      const name = `${payload.firstName} ${payload.lastName}`.trim();
+      const emailed = await sendToLodgeInbox({
+        subject: `New website enquiry: ${name}`,
+        replyTo: payload.email,
+        fields: {
+          Type: "Enquiry",
+          Reference: shortReference(enquiryId),
+          Name: name,
+          Email: payload.email,
+          "Package interest": PACKAGE_LABELS[payload.packageInterest] ?? payload.packageInterest,
+          Guests: payload.guests,
+          "Preferred arrival": formatEmailDate(payload.arrival),
+          "Preferred departure": formatEmailDate(payload.departure),
+          Message: payload.message,
+          "How to reply": "Press Reply. It goes straight to the guest.",
+        },
+      });
+      if (!emailed.sent) {
+        console.warn(`Enquiry ${enquiryId} saved, but the lodge email was not sent: ${emailed.reason}`);
+      }
+
+      router.push(`/contact/success?type=enquiry${enquiryId ? `&ref=${encodeURIComponent(enquiryId)}` : ""}`);
     } catch {
       setErrorMsg("Could not reach the server. Please check your connection and try again.");
       setSubmitting(false);

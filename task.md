@@ -31,7 +31,7 @@
   - [x] Pull gallery images from `gallery_images` table
   - [x] Pull staff from `staff` table for About page
   - [x] Build Booking API route (`/api/bookings`) + availability check
-  - [x] Add Resend email confirmation on successful booking submission
+  - [x] ~~Add Resend email confirmation on successful booking submission~~ Replaced (16 Dec 2026): bookings and enquiries are emailed to the lodge inbox through Web3Forms from the browser; guest confirmation emails postponed
   - [x] (Bonus) Wire the `/contact` enquiry form to a new `/api/enquiries` route → `enquiries` table (it previously posted to nowhere)
 - [x] Stage 4: SEO, Performance & Accessibility
   - [x] Generate dynamic `sitemap.xml` and `robots.txt`

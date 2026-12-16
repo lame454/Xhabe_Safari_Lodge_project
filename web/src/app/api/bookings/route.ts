@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkAvailability } from "@/lib/data/availability";
 import { MAX_GUESTS } from "@/lib/data/capacity";
-import { sendBookingConfirmationEmail } from "@/lib/email";
+import { bookingAlert, sendWhatsAppAlert } from "@/lib/whatsapp";
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format.");
 
@@ -69,8 +69,12 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/bookings
- * Re-checks availability, inserts the booking (service role, bypassing RLS),
- * and sends a confirmation email via Resend.
+ * Re-checks availability, inserts the booking (service role, bypassing RLS)
+ * and sends the WhatsApp alert.
+ *
+ * It does not send email. Once this returns 201, the guest's browser emails
+ * the lodge inbox through Web3Forms (see lib/web3forms.ts), which has to run
+ * client-side on its free plan. No email goes to the guest.
  */
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -153,30 +157,13 @@ export async function POST(request: NextRequest) {
     packageName = pkg?.name;
   }
 
-  // The booking is already saved; email is best-effort. Both outcomes are
-  // reported rather than collapsed into one flag, because a guest confirmation
-  // that bounced and a lodge notification that never arrived are different
-  // problems — the second means nobody knows the booking exists.
-  const { guest, lodge } = await sendBookingConfirmationEmail(inserted, packageName);
+  // WhatsApp alert to the lodge's phone. Runs after the response is sent, so
+  // the guest is never kept waiting on it, and a failure only logs.
+  after(() => sendWhatsAppAlert(bookingAlert(inserted, packageName)));
 
-  // Worth its own line at error level: a request nobody was told about is
-  // otherwise indistinguishable in the logs from a successful one, and it sits
-  // in the admin queue until somebody happens to look.
-  if (!lodge.sent) {
-    console.error(
-      `Booking ${inserted.id} saved but the lodge was NOT notified: ${lodge.reason}`
-    );
-  }
-
-  // Only booleans go back to the browser. The reasons name environment
-  // variables and account settings, which is staff-facing detail — the admin
-  // page shows those to an authenticated user instead.
+  // The browser uses these to email the lodge inbox through Web3Forms.
   return NextResponse.json(
-    {
-      booking: inserted,
-      emailSent: guest.sent,
-      lodgeNotified: lodge.sent,
-    },
+    { booking: inserted, packageName: packageName ?? null },
     { status: 201 }
   );
 }

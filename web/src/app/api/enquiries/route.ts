@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { sendEnquiryNotificationEmail } from "@/lib/email";
+import { enquiryAlert, sendWhatsAppAlert } from "@/lib/whatsapp";
 
 const enquirySchema = z.object({
   firstName: z.string().trim().min(1, "First name is required."),
@@ -57,12 +57,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Could not send your enquiry. Please try again." }, { status: 500 });
   }
 
-  // Saved either way — it is already in the admin queue — but an enquiry the
-  // lodge was never told about is worth an error line rather than silence.
-  const { sent, reason } = await sendEnquiryNotificationEmail(inserted);
-  if (!sent) {
-    console.error(`Enquiry ${inserted.id} saved but the lodge was NOT notified: ${reason}`);
-  }
+  // No email from here: the guest's browser emails the lodge inbox through
+  // Web3Forms once this returns 201 (see lib/web3forms.ts).
+
+  // WhatsApp alert to the lodge's phone, sent after the response.
+  after(() => sendWhatsAppAlert(enquiryAlert(inserted)));
 
   return NextResponse.json({ enquiry: inserted }, { status: 201 });
 }

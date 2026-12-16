@@ -6,6 +6,15 @@ import { Minus, Plus } from "lucide-react";
 import AvailabilityCalendar from "./AvailabilityCalendar";
 import { MAX_ADULTS_PER_CHALET, MAX_GUESTS, roomsNeeded as chaletsFor } from "@/lib/data/capacity";
 import type { PackageRow } from "@/lib/data/types";
+import { absoluteUrl } from "@/lib/config/site";
+import { formatEmailDate, sendToLodgeInbox, shortReference } from "@/lib/web3forms";
+
+function nightsBetween(checkIn: string, checkOut: string): number {
+  return Math.round(
+    (new Date(checkOut + "T00:00:00Z").getTime() - new Date(checkIn + "T00:00:00Z").getTime()) /
+      86_400_000
+  );
+}
 
 interface Props {
   packages: PackageRow[];
@@ -160,7 +169,37 @@ export default function BookingForm({ packages, preselectedPackageId }: Props) {
         return;
       }
 
-      router.push("/contact/success");
+      // The booking is saved and the WhatsApp alert is on its way. Now email
+      // the lodge inbox from the browser (Web3Forms' free plan is browser-only).
+      // A failure here is logged and nothing more: the lodge still has the
+      // booking in /admin and on WhatsApp, so the guest is not held up.
+      const bookingId: string = body.booking?.id ?? "";
+      const emailed = await sendToLodgeInbox({
+        subject: `New booking request: ${payload.firstName} ${payload.lastName}, ${formatEmailDate(payload.checkIn)}`,
+        replyTo: payload.email,
+        fields: {
+          Type: "Booking request",
+          Status: "Pending: needs confirmation in the admin page",
+          Reference: shortReference(bookingId),
+          Name: `${payload.firstName} ${payload.lastName}`,
+          Email: payload.email,
+          Phone: payload.phone,
+          Package: body.packageName ?? "Not chosen yet",
+          "Check-in": formatEmailDate(payload.checkIn),
+          "Check-out": formatEmailDate(payload.checkOut),
+          Nights: nightsBetween(payload.checkIn, payload.checkOut),
+          Guests: payload.guests,
+          Chalets: roomsNeeded,
+          "Special requests": payload.details,
+          "Admin page": absoluteUrl("/admin"),
+          "How to reply": "Press Reply. It goes straight to the guest.",
+        },
+      });
+      if (!emailed.sent) {
+        console.warn(`Booking ${bookingId} saved, but the lodge email was not sent: ${emailed.reason}`);
+      }
+
+      router.push(`/contact/success?type=booking${bookingId ? `&ref=${encodeURIComponent(bookingId)}` : ""}`);
     } catch {
       setStatus("error");
       setMessage("Could not reach the server. Please check your connection and try again.");

@@ -6,15 +6,17 @@
  * place the lodge's address, phone or email should ever appear. Do not
  * hardcode them in components or pages.
  *
- * Two things are still pending, both external to this code:
+ * Notes, both external to this code:
  *
- *   1. reservations@xhabesafari.com has no mailbox yet. The domain carries no
- *      MX record, so mail sent there currently bounces. Set up a mailbox
- *      (Google Workspace, Zoho, or forwarding at the registrar) before
- *      pointing guests at it in print or on social.
+ *   1. The public email is on the lodge's older domain, xhabesafarilodge.com,
+ *      because that domain has a working mailbox (Bluehost mail server) and
+ *      xhabesafari.com has none. The mailbox only keeps working while the
+ *      lodge keeps its Bluehost hosting for that domain.
  *
- *   2. No Resend sending domain is verified, which is why `alertsEmail` below
- *      exists separately from `email`.
+ *   2. The site never sends mail as this mailbox. Booking and enquiry
+ *      alerts reach it through Web3Forms (see lib/web3forms.ts), and which
+ *      inbox they land in is set by the Web3Forms access key, not by code.
+ *      Guests get no automatic email; staff reply from this inbox themselves.
  * ============================================================================
  */
 
@@ -28,31 +30,12 @@
  */
 export const CONTACT = {
   /**
-   * Shown to guests everywhere the site lists an email, and used as the
-   * reply-to on guest-facing mail.
+   * Shown to guests everywhere the site lists an email, and the inbox the
+   * lodge replies to guests from.
    *
-   * Pending a mailbox — see note 1 in the header above.
+   * On the older domain on purpose: see note 1 in the header above.
    */
-  email: "reservations@xhabesafari.com",
-
-  /**
-   * Where new-booking and enquiry alerts are actually delivered.
-   *
-   * TODO: delete this and route alerts to `email` once a Resend sending
-   * domain is verified.
-   *
-   * It is deliberately the Resend account owner's address, and that coupling
-   * is load-bearing: with no verified sending domain, Resend's shared
-   * onboarding sender is permitted to deliver to the account owner and nobody
-   * else. Pointing this at any other inbox silently loses every alert: the
-   * lodge address above would be rejected with a 403, which is exactly what
-   * happened the last time it was set to a different mailbox.
-   *
-   * Guest-facing mail is a separate problem and still undeliverable; only a
-   * verified domain fixes that. `emailHealth()` in lib/email.ts reports the
-   * current state on the admin dashboard.
-   */
-  alertsEmail: "knightlame454@gmail.com",
+  email: "reservations@xhabesafarilodge.com",
 
   /** Human-readable phone number, for on-screen text. */
   phoneDisplay: "+267 75 497 183",
