@@ -15,7 +15,6 @@ import {
   MessageSquare,
   MessageCircle,
   AlertTriangle,
-  Copy,
 } from "lucide-react";
 import type { AdminBooking } from "@/lib/data/adminBookings";
 import type { BookingStatus, EnquiryRow } from "@/lib/data/types";
@@ -31,7 +30,6 @@ import {
 import {
   decisionPlainText,
   decisionSubject,
-  guestWhatsappHref,
   toWhatsappNumber,
   type Decision,
 } from "@/lib/admin/guestMessage";
@@ -592,10 +590,10 @@ type SetStatus = (
  *
  * The decision and the message to the guest are taken together deliberately:
  * silently flipping a status leaves the guest waiting on an answer that was
- * already made. The site sends the guest nothing itself: staff send the message
- * from WhatsApp or from their own mail app, with the text already filled in.
- * They can also update without messaging when they've spoken to the guest
- * another way.
+ * already made. The message starts from the lodge's template for that decision
+ * and staff can edit it here. The site sends the guest nothing itself: the main
+ * button saves the decision and opens Gmail addressed to the guest, and staff
+ * press Send there. WhatsApp is offered too when the guest gave a usable number.
  */
 function DecisionComposer({
   booking,
@@ -610,10 +608,6 @@ function DecisionComposer({
   onCancel: () => void;
   onSetStatus: SetStatus;
 }) {
-  const [note, setNote] = useState("");
-  const [showPreview, setShowPreview] = useState(false);
-  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
-
   const forMessage = {
     first_name: booking.first_name,
     last_name: booking.last_name,
@@ -624,61 +618,36 @@ function DecisionComposer({
     package_name: booking.package_name,
   };
 
-  const whatsappHref = guestWhatsappHref(decision, forMessage, note);
-  const subject = decisionSubject(decision, forMessage);
-  const messageText = decisionPlainText(decision, forMessage, note);
-  const emailHref =
-    `mailto:${booking.email}` +
-    `?subject=${encodeURIComponent(subject)}` +
-    `&body=${encodeURIComponent(messageText)}`;
-  const gmailHref = gmailComposeHref(booking.email, subject, messageText);
-  const whatsappNumber = toWhatsappNumber(booking.phone);
+  const [subject, setSubject] = useState(() => decisionSubject(decision, forMessage));
+  const [message, setMessage] = useState(() => decisionPlainText(decision, forMessage));
+
   const confirming = decision === "confirmed";
+  const whatsappNumber = toWhatsappNumber(booking.phone);
+  const gmailHref = gmailComposeHref(booking.email, subject, message);
+  const whatsappHref = whatsappNumber
+    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`
+    : null;
 
-  /** Applies the decision, then hands off to WhatsApp with the message ready. */
-  async function decideAndOpenWhatsapp() {
-    if (!whatsappHref) return;
-    // Open synchronously — a popup blocked because it came after an await is a
-    // confusing failure, so the tab is claimed before the request goes out.
+  /**
+   * Saves the decision, then sends the already-open tab on to the message.
+   * The tab is claimed before the request goes out: one opened after an await
+   * is blocked as a popup.
+   */
+  async function decideAndOpen(href: string) {
     const tab = claimTab();
-    const ok = await onSetStatus(booking.id, decision, { note });
-    if (ok && tab) tab.location.href = whatsappHref;
+    const ok = await onSetStatus(booking.id, decision);
+    if (ok && tab) tab.location.href = href;
     else tab?.close();
   }
 
-  /**
-   * Applies the decision, then opens Gmail in a new tab with the message ready.
-   * For staff whose computer has no mail app set up for email links.
-   */
-  async function decideAndOpenGmail() {
-    const tab = claimTab();
-    const ok = await onSetStatus(booking.id, decision, { note });
-    if (ok && tab) tab.location.href = gmailHref;
-    else tab?.close();
-  }
-
-  /** Copies the guest's message, for pasting into any mail or chat app. */
-  async function copyMessage() {
-    try {
-      await navigator.clipboard.writeText(`${subject}\n\n${messageText}`);
-      setCopied("ok");
-    } catch {
-      setCopied("failed");
-    }
-  }
-
-  /**
-   * Applies the decision, then opens the lodge's own mail app with the message
-   * ready. Staff press Send themselves, from their own inbox.
-   */
-  async function decideAndOpenEmail() {
-    const ok = await onSetStatus(booking.id, decision, { note });
-    if (ok) window.location.href = emailHref;
-  }
+  const fieldLabel =
+    "font-body text-xs uppercase tracking-wider text-base-dark/50 font-semibold block mb-2";
+  const fieldInput =
+    "w-full font-body text-sm border border-base-dark/20 bg-white px-3 py-2 mb-3 focus:outline-none focus:border-accent-amber";
 
   return (
     <div className="mt-5 pt-5 border-t border-base-dark/10">
-      <p className="font-body text-sm text-base-dark/80 mb-3">
+      <p className="font-body text-sm text-base-dark/80 mb-4">
         {confirming ? (
           <>
             Confirming <strong>{booking.first_name}</strong>&apos;s stay. Their chalets are
@@ -693,88 +662,51 @@ function DecisionComposer({
         )}
       </p>
 
-      <label
-        htmlFor={`note-${booking.id}`}
-        className="font-body text-xs uppercase tracking-wider text-base-dark/50 font-semibold block mb-2"
-      >
-        Add a line to the guest (optional)
+      <p className={fieldLabel}>To</p>
+      <p className="font-body text-sm text-base-dark mb-3">
+        {booking.first_name} {booking.last_name} &lt;{booking.email}&gt;
+      </p>
+
+      <label htmlFor={`subject-${booking.id}`} className={fieldLabel}>
+        Subject
       </label>
-      <textarea
-        id={`note-${booking.id}`}
-        rows={3}
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-        placeholder={
-          confirming
-            ? "e.g. We've noted your late arrival and kept dinner aside."
-            : "e.g. We're fully booked that week, but the following weekend is open."
-        }
-        className="w-full font-body text-sm border border-base-dark/20 bg-white px-3 py-2 mb-3 focus:outline-none focus:border-accent-amber resize-none"
+      <input
+        id={`subject-${booking.id}`}
+        type="text"
+        value={subject}
+        onChange={(event) => setSubject(event.target.value)}
+        className={fieldInput}
       />
 
-      <button
-        type="button"
-        onClick={() => setShowPreview((v) => !v)}
-        className="font-body text-[11px] uppercase tracking-wider text-accent-amber hover:text-base-dark transition-colors mb-3"
-      >
-        {showPreview ? "Hide" : "Preview"} what the guest gets
-      </button>
+      <label htmlFor={`message-${booking.id}`} className={fieldLabel}>
+        Message to the guest (edit before sending if you like)
+      </label>
+      <textarea
+        id={`message-${booking.id}`}
+        rows={12}
+        value={message}
+        onChange={(event) => setMessage(event.target.value)}
+        className={`${fieldInput} resize-y leading-relaxed`}
+      />
 
-      {showPreview && (
-        <pre className="font-body text-xs text-base-dark/70 whitespace-pre-wrap bg-base-light border border-base-dark/10 p-4 mb-4 leading-relaxed">
-          {decisionPlainText(decision, forMessage, note)}
-        </pre>
-      )}
-
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <ActionButton
           busy={busy}
-          onClick={decideAndOpenEmail}
+          onClick={() => decideAndOpen(gmailHref)}
           icon={<Mail className="w-4 h-4" />}
-          label={confirming ? "Confirm & open email" : "Decline & open email"}
+          label={confirming ? "Confirm & open Gmail" : "Decline & open Gmail"}
           tone={confirming ? "primary" : "danger"}
         />
 
-        <ActionButton
-          busy={busy}
-          onClick={decideAndOpenGmail}
-          icon={<ExternalLink className="w-4 h-4" />}
-          label={confirming ? "Confirm & open Gmail" : "Decline & open Gmail"}
-          tone="ghost"
-        />
-
-        {whatsappHref ? (
+        {whatsappHref && (
           <ActionButton
             busy={busy}
-            onClick={decideAndOpenWhatsapp}
+            onClick={() => decideAndOpen(whatsappHref)}
             icon={<MessageCircle className="w-4 h-4" />}
-            label="Open WhatsApp"
+            label={confirming ? "Confirm & open WhatsApp" : "Decline & open WhatsApp"}
             tone="whatsapp"
           />
-        ) : (
-          <span className="font-body text-[11px] text-base-dark/40 self-center max-w-[16rem] leading-snug">
-            {booking.phone
-              ? `Can't build a WhatsApp link from "${booking.phone}".`
-              : "No phone number given, so WhatsApp isn't available."}
-          </span>
         )}
-
-        <ActionButton
-          busy={busy}
-          onClick={() => onSetStatus(booking.id, decision, { note })}
-          icon={<Check className="w-4 h-4" />}
-          label="Update only"
-          tone="ghost"
-        />
-
-        <button
-          type="button"
-          onClick={copyMessage}
-          className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-wider text-accent-amber hover:text-base-dark px-3"
-        >
-          <Copy className="w-4 h-4" />
-          {copied === "ok" ? "Copied" : copied === "failed" ? "Copy failed" : "Copy message"}
-        </button>
 
         <button
           type="button"
@@ -787,10 +719,9 @@ function DecisionComposer({
       </div>
 
       <p className="font-body text-[11px] text-base-dark/40 mt-3">
-        Each button opens the message ready to go, to {booking.email}
-        {whatsappNumber ? ` or +${whatsappNumber} on WhatsApp` : ""}. Nothing is sent until you
-        press send yourself. If the email button opens nothing, this computer has no mail app
-        set up: use Gmail instead, or copy the message.
+        Gmail opens in a new tab with this message to {booking.email}
+        {whatsappNumber ? ` (or WhatsApp, to +${whatsappNumber})` : ""}. Nothing reaches the guest
+        until you press Send there.
       </p>
     </div>
   );
