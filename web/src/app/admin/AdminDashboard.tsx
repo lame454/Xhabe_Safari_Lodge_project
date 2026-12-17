@@ -15,6 +15,7 @@ import {
   MessageSquare,
   MessageCircle,
   AlertTriangle,
+  Copy,
 } from "lucide-react";
 import type { AdminBooking } from "@/lib/data/adminBookings";
 import type { BookingStatus, EnquiryRow } from "@/lib/data/types";
@@ -74,6 +75,39 @@ function formatDateTime(value: string): string {
 
 function isPast(checkOut: string): boolean {
   return checkOut < new Date().toISOString().slice(0, 10);
+}
+
+/** The green note shown once a status change has been saved. */
+function statusNotice(booking: AdminBooking | undefined, status: BookingStatus): string {
+  const who = booking ? `${booking.first_name} ${booking.last_name}'s booking` : "The booking";
+  if (status === "confirmed") return `${who} is confirmed. It is now under Confirmed.`;
+  if (status === "cancelled") {
+    return `${who} is declined and its chalets are free again. It is now under "declined & cancelled".`;
+  }
+  return `${who} is back under Awaiting confirmation.`;
+}
+
+/** Scrolls a banner into view when it appears, so it isn't missed lower down the page. */
+function revealOnMount(el: HTMLElement | null) {
+  el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+/**
+ * Opens a new tab straight away, while the click still counts as the user's,
+ * so the browser doesn't block it as a popup. Not opened with "noopener":
+ * that makes window.open return null, leaving no way to send the tab on. The
+ * link back to this page is cut by hand instead.
+ */
+function claimTab(): Window | null {
+  const tab = window.open("about:blank", "_blank");
+  if (tab) tab.opener = null;
+  return tab;
+}
+
+/** Gmail's compose screen in the browser, with the message filled in. */
+function gmailComposeHref(to: string, subject: string, body: string): string {
+  const params = new URLSearchParams({ view: "cm", fs: "1", to, su: subject, body });
+  return `https://mail.google.com/mail/?${params.toString()}`;
 }
 
 /**
@@ -165,6 +199,7 @@ export default function AdminDashboard({
       // The site sends the guest nothing. Telling them is done by staff, from
       // the WhatsApp or email buttons in the composer.
       setComposing(null);
+      setNotice(statusNotice(bookings.find((b) => b.id === id), status));
       // Re-run the server component so the list and occupancy strip both
       // reflect the change without a manual reload.
       startTransition(() => router.refresh());
@@ -285,7 +320,11 @@ export default function AdminDashboard({
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-10">
         {(loadError || error) && (
-          <p role="alert" className="border border-red-200 bg-red-50 text-red-700 font-body text-sm px-4 py-3">
+          <p
+            ref={revealOnMount}
+            role="alert"
+            className="border border-red-200 bg-red-50 text-red-700 font-body text-sm px-4 py-3"
+          >
             {loadError ?? error}
           </p>
         )}
@@ -308,7 +347,11 @@ export default function AdminDashboard({
         )}
 
         {notice && (
-          <p role="status" className="border border-green-200 bg-green-50 text-green-800 font-body text-sm px-4 py-3">
+          <p
+            ref={revealOnMount}
+            role="status"
+            className="border border-green-200 bg-green-50 text-green-800 font-body text-sm px-4 py-3"
+          >
             {notice}
           </p>
         )}
@@ -569,6 +612,7 @@ function DecisionComposer({
 }) {
   const [note, setNote] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
 
   const forMessage = {
     first_name: booking.first_name,
@@ -581,10 +625,13 @@ function DecisionComposer({
   };
 
   const whatsappHref = guestWhatsappHref(decision, forMessage, note);
+  const subject = decisionSubject(decision, forMessage);
+  const messageText = decisionPlainText(decision, forMessage, note);
   const emailHref =
     `mailto:${booking.email}` +
-    `?subject=${encodeURIComponent(decisionSubject(decision, forMessage))}` +
-    `&body=${encodeURIComponent(decisionPlainText(decision, forMessage, note))}`;
+    `?subject=${encodeURIComponent(subject)}` +
+    `&body=${encodeURIComponent(messageText)}`;
+  const gmailHref = gmailComposeHref(booking.email, subject, messageText);
   const whatsappNumber = toWhatsappNumber(booking.phone);
   const confirming = decision === "confirmed";
 
@@ -593,10 +640,31 @@ function DecisionComposer({
     if (!whatsappHref) return;
     // Open synchronously — a popup blocked because it came after an await is a
     // confusing failure, so the tab is claimed before the request goes out.
-    const tab = window.open("about:blank", "_blank", "noopener,noreferrer");
+    const tab = claimTab();
     const ok = await onSetStatus(booking.id, decision, { note });
     if (ok && tab) tab.location.href = whatsappHref;
     else tab?.close();
+  }
+
+  /**
+   * Applies the decision, then opens Gmail in a new tab with the message ready.
+   * For staff whose computer has no mail app set up for email links.
+   */
+  async function decideAndOpenGmail() {
+    const tab = claimTab();
+    const ok = await onSetStatus(booking.id, decision, { note });
+    if (ok && tab) tab.location.href = gmailHref;
+    else tab?.close();
+  }
+
+  /** Copies the guest's message, for pasting into any mail or chat app. */
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(`${subject}\n\n${messageText}`);
+      setCopied("ok");
+    } catch {
+      setCopied("failed");
+    }
   }
 
   /**
@@ -667,6 +735,14 @@ function DecisionComposer({
           tone={confirming ? "primary" : "danger"}
         />
 
+        <ActionButton
+          busy={busy}
+          onClick={decideAndOpenGmail}
+          icon={<ExternalLink className="w-4 h-4" />}
+          label={confirming ? "Confirm & open Gmail" : "Decline & open Gmail"}
+          tone="ghost"
+        />
+
         {whatsappHref ? (
           <ActionButton
             busy={busy}
@@ -693,6 +769,15 @@ function DecisionComposer({
 
         <button
           type="button"
+          onClick={copyMessage}
+          className="inline-flex items-center gap-1.5 font-body text-xs uppercase tracking-wider text-accent-amber hover:text-base-dark px-3"
+        >
+          <Copy className="w-4 h-4" />
+          {copied === "ok" ? "Copied" : copied === "failed" ? "Copy failed" : "Copy message"}
+        </button>
+
+        <button
+          type="button"
           onClick={onCancel}
           disabled={busy}
           className="font-body text-xs uppercase tracking-wider text-base-dark/50 hover:text-base-dark px-3 disabled:opacity-50"
@@ -702,9 +787,10 @@ function DecisionComposer({
       </div>
 
       <p className="font-body text-[11px] text-base-dark/40 mt-3">
-        Either button opens the message ready to go, to {booking.email}
+        Each button opens the message ready to go, to {booking.email}
         {whatsappNumber ? ` or +${whatsappNumber} on WhatsApp` : ""}. Nothing is sent until you
-        press send yourself.
+        press send yourself. If the email button opens nothing, this computer has no mail app
+        set up: use Gmail instead, or copy the message.
       </p>
     </div>
   );
