@@ -102,10 +102,36 @@ function claimTab(): Window | null {
   return tab;
 }
 
-/** Gmail's compose screen in the browser, with the message filled in. */
+/**
+ * Gmail's compose screen in a desktop browser, with the message filled in.
+ * Encoded with encodeURIComponent rather than URLSearchParams, which turns
+ * spaces into "+" signs.
+ */
 function gmailComposeHref(to: string, subject: string, body: string): string {
-  const params = new URLSearchParams({ view: "cm", fs: "1", to, su: subject, body });
-  return `https://mail.google.com/mail/?${params.toString()}`;
+  const query = [
+    "view=cm",
+    "fs=1",
+    `to=${encodeURIComponent(to)}`,
+    `su=${encodeURIComponent(subject)}`,
+    `body=${encodeURIComponent(body)}`,
+  ].join("&");
+  return `https://mail.google.com/mail/?${query}`;
+}
+
+/** A new email to the guest in the device's mail app (the Gmail app on most phones). */
+function mailtoHref(to: string, subject: string, body: string): string {
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+/**
+ * Phones and tablets send mail.google.com links to the Gmail app or its mobile
+ * site, which drop the compose details and just show the inbox. There a mailto
+ * link is what opens a new email with everything filled in.
+ */
+function isMobileDevice(): boolean {
+  const ua = navigator.userAgent;
+  const iPadAsMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || iPadAsMac;
 }
 
 /**
@@ -640,6 +666,16 @@ function DecisionComposer({
     else tab?.close();
   }
 
+  /**
+   * Saves the decision, then opens a new email to the guest: Gmail's compose
+   * screen on a computer, the phone's mail app on a phone.
+   */
+  async function decideAndEmail() {
+    if (!isMobileDevice()) return decideAndOpen(gmailHref);
+    const ok = await onSetStatus(booking.id, decision);
+    if (ok) window.location.href = mailtoHref(booking.email, subject, message);
+  }
+
   const fieldLabel =
     "font-body text-xs uppercase tracking-wider text-base-dark/50 font-semibold block mb-2";
   const fieldInput =
@@ -692,7 +728,7 @@ function DecisionComposer({
       <div className="flex flex-wrap items-center gap-2">
         <ActionButton
           busy={busy}
-          onClick={() => decideAndOpen(gmailHref)}
+          onClick={decideAndEmail}
           icon={<Mail className="w-4 h-4" />}
           label={confirming ? "Confirm & open Gmail" : "Decline & open Gmail"}
           tone={confirming ? "primary" : "danger"}
