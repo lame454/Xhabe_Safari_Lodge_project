@@ -40,8 +40,8 @@ function nights(checkIn: string, checkOut: string): number {
 
 export function decisionSubject(decision: Decision, booking: GuestMessageBooking): string {
   return decision === "confirmed"
-    ? `Your stay is confirmed — Xhabe Safari Lodge, ${formatDate(booking.check_in)}`
-    : `About your booking request — Xhabe Safari Lodge`;
+    ? `Your stay is confirmed: Xhabe Safari Lodge, ${formatDate(booking.check_in)}`
+    : `About your booking request at Xhabe Safari Lodge`;
 }
 
 /**
@@ -63,13 +63,13 @@ export function decisionPlainText(
     return [
       `Hello ${booking.first_name},`,
       ``,
-      `Good news — your stay at Xhabe Safari Lodge is confirmed.`,
+      `Good news! Your stay at Xhabe Safari Lodge is confirmed.`,
       ``,
       `${stay}`,
       `${nightCount} ${nightCount === 1 ? "night" : "nights"} · ${booking.guests} ${booking.guests === 1 ? "guest" : "guests"}`,
       booking.package_name ? `Package: ${booking.package_name}` : null,
       personalNote,
-      `If you have any special requests — dietary needs, arrival time, transfers, anything at all — just reply to this message and we'll take care of it.`,
+      `If you have any special requests (dietary needs, arrival time, transfers, anything at all), just reply to this message and we'll take care of it.`,
       ``,
       `We look forward to hosting you.`,
       ``,
@@ -87,7 +87,7 @@ export function decisionPlainText(
     ``,
     `Unfortunately we aren't able to confirm those dates.`,
     personalNote,
-    `We would still love to host you. Reply with some alternative dates and we'll check availability for you straight away — or with any questions you have about the lodge.`,
+    `We would still love to host you. Reply with some alternative dates and we'll check availability for you straight away. You can also reply with any questions you have about the lodge.`,
     ``,
     `Xhabe Safari Lodge`,
     `${CONTACT.phoneDisplay} · ${CONTACT.email}`,

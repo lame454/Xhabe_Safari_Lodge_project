@@ -8,7 +8,7 @@ import { Mail, Phone, MessageCircle, Clock, MapPin } from "lucide-react";
 import { CONTACT, mailtoHref, telHref, whatsappHref } from "@/lib/config/contact";
 
 export const metadata: Metadata = {
-  title: "Contact Us | Xhabe Safari Lodge — Enquiries & Directions",
+  title: "Contact Us | Xhabe Safari Lodge, Enquiries & Directions",
   description:
     "Contact Xhabe Safari Lodge in Chobe, Botswana by email, phone or WhatsApp. Near the Ngoma border gate. We reply to enquiries within 24 hours.",
 };
@@ -18,7 +18,7 @@ const contactDetails = [
     icon: Mail,
     label: "Email",
     value: CONTACT.email,
-    href: mailtoHref("Enquiry — Xhabe Safari Lodge"),
+    href: mailtoHref("Enquiry: Xhabe Safari Lodge"),
   },
   {
     icon: Phone,
@@ -89,7 +89,7 @@ export default function ContactPage() {
                 Find Us or Message Us
               </h2>
               <p className="font-body text-sm text-base-dark/70 leading-loose mb-10">
-                For bookings, availability enquiries, special requests, or any questions about the Chobe region — get in touch via any of the channels below. Our team personally responds to every message.
+                For bookings, availability enquiries, special requests, or any questions about the Chobe region, get in touch via any of the channels below. Our team personally responds to every message.
               </p>
 
               <ul className="space-y-6 mb-12">
@@ -156,7 +156,7 @@ export default function ContactPage() {
                 steps: [
                   "International and domestic flights to Kasane Airport (BBK)",
                   "Charter flights also land at Ngoma Airstrip (5 km from lodge)",
-                  "Lodge can arrange airport transfers — please request when booking",
+                  "Lodge can arrange airport transfers. Please request when booking",
                   "Drive time: approximately 1 hour from Kasane",
                 ],
               },

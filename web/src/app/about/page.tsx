@@ -9,7 +9,7 @@ import { GlassPanel, StatPlate } from "@/components/Glass";
 import { LODGE } from "@/lib/data/lodge";
 
 export const metadata: Metadata = {
-  title: "About | Xhabe Safari Lodge — Chobe, Botswana",
+  title: "About | Xhabe Safari Lodge, Chobe, Botswana",
   description:
     "Xhabe Safari Lodge sits on a plateau in Chobe West, 5 km from Chobe National Park. All ten staff come from the Chobe Enclave, as do its crafts and produce.",
 };
@@ -55,7 +55,7 @@ export default function AboutPage() {
               {LODGE.location.summary} {LODGE.location.corridor}
             </p>
             <p className="font-body text-base text-base-dark/75 leading-relaxed mb-7">
-              It is also a practical base for the wider region — a gateway to Maun, Savuti and
+              It is also a practical base for the wider region: a gateway to Maun, Savuti and
               Linyanti, and to Namibia, Zimbabwe and Zambia.
             </p>
             <ul className="space-y-2.5">

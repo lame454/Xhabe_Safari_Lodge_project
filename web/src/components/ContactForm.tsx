@@ -146,9 +146,9 @@ export default function ContactForm() {
             className="font-body text-sm border border-base-dark/20 bg-white px-4 py-3 focus:outline-none focus:border-accent-amber transition-colors duration-200 appearance-none"
           >
             <option value="">Select a package…</option>
-            <option value="package-1">Package 1 — 1 Night</option>
-            <option value="package-2">Package 2 — 2 Nights</option>
-            <option value="package-3">Package 3 — 3 Nights</option>
+            <option value="package-1">Package 1: 1 Night</option>
+            <option value="package-2">Package 2: 2 Nights</option>
+            <option value="package-3">Package 3: 3 Nights</option>
             <option value="custom">Not sure yet</option>
           </select>
         </div>

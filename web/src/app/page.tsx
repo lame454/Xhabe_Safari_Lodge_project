@@ -11,7 +11,7 @@ import { ACTIVITIES } from "@/lib/data/activities";
 import { CURRENCY, lowestNightlyRate } from "@/lib/data/rates";
 
 export const metadata: Metadata = {
-  title: "Xhabe Safari Lodge | Exclusive Wilderness — Chobe, Botswana",
+  title: "Xhabe Safari Lodge | Exclusive Wilderness in Chobe, Botswana",
   description:
     "Nine luxury tented chalets above the Chobe River floodplain, 5 km from Chobe National Park. All meals, a game drive and sundowners included in the rate.",
 };
@@ -50,7 +50,7 @@ export default function HomePage() {
             </h1>
 
             <p className="font-body text-base sm:text-lg text-white/85 leading-relaxed max-w-xl mb-9">
-              {LODGE.chalets} tented chalets on a plateau above the Chobe River floodplain — an
+              {LODGE.chalets} tented chalets on a plateau above the Chobe River floodplain. An
               intimate camp for {LODGE.guests} guests, five kilometres from the national park.
             </p>
 
@@ -116,7 +116,7 @@ export default function HomePage() {
               </h2>
               <p className="font-body text-sm sm:text-base text-white/80 leading-relaxed mb-6">
                 {LODGE.location.corridor} Each chalet is spaced for privacy and opens onto two
-                balconies over the floodplain — a super king bed, a dressing area, air
+                balconies over the floodplain, with a super king bed, a dressing area, air
                 conditioning, and an en-suite bathroom behind canvas walls.
               </p>
               <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2 mb-8">

@@ -10,7 +10,7 @@ import { GlassPanel } from "@/components/Glass";
 import { LODGE } from "@/lib/data/lodge";
 
 export const metadata: Metadata = {
-  title: "The Chalets | Xhabe Safari Lodge — Chobe, Botswana",
+  title: "The Chalets | Xhabe Safari Lodge, Chobe, Botswana",
   description:
     "Nine luxury tented chalets in Chobe, Botswana. Each has a super king bed, two private balconies over the floodplain and air conditioning.",
 };
@@ -90,7 +90,7 @@ export default function AccommodationPage() {
               Chobe floodplain.
             </p>
             <p className="font-body text-base text-base-dark/75 leading-relaxed">
-              Two private balconies come with every chalet — enough room to take in the panorama
+              Two private balconies come with every chalet, with enough room to take in the panorama
               from a comfortable seat, at whichever end of the day suits you.
             </p>
           </div>

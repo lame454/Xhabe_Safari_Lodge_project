@@ -21,7 +21,7 @@ import {
 import { LAST_REVIEWED } from "@/lib/data/quickFacts";
 
 export const metadata: Metadata = {
-  title: "Rates | Xhabe Safari Lodge — Chobe, Botswana",
+  title: "Rates | Xhabe Safari Lodge, Chobe, Botswana",
   description:
     "Nightly rates for Xhabe Safari Lodge in the Chobe District, Botswana. SADC and international rates, rack and tour-operator pricing, camping and Savuti transfers.",
 };
@@ -92,10 +92,10 @@ export default function RatesPage() {
 
                 <dl className="space-y-4">
                   {[
-                    { label: "Rack — single", value: row.rack.single },
-                    { label: "Rack — double", value: row.rack.double },
-                    { label: "STO — single", value: row.sto.single },
-                    { label: "STO — double", value: row.sto.double },
+                    { label: "Rack, single", value: row.rack.single },
+                    { label: "Rack, double", value: row.rack.double },
+                    { label: "STO, single", value: row.sto.single },
+                    { label: "STO, double", value: row.sto.double },
                   ].map((item) => (
                     <div
                       key={item.label}
@@ -177,7 +177,7 @@ export default function RatesPage() {
               </div>
             ))}
             <p className="font-body text-xs text-base-dark/50 mt-6 pt-4 border-t border-base-dark/[0.08]">
-              Transfers from the airport or any entry point can also be arranged — ask when you
+              Transfers from the airport or any entry point can also be arranged. Ask when you
               book.
             </p>
           </GlassPanel>

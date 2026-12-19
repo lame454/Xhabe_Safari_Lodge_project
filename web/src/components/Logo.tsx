@@ -22,7 +22,7 @@ export default function Logo({
   return (
     <Link
       href="/"
-      aria-label="Xhabe Safari Lodge — home"
+      aria-label="Xhabe Safari Lodge home"
       className={`group inline-flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-amber focus-visible:ring-offset-2 rounded-2xl ${className}`}
     >
       <span className="relative block w-11 h-11 sm:w-12 sm:h-12 rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 shrink-0 transition-transform duration-500 ease-soft group-hover:scale-105">

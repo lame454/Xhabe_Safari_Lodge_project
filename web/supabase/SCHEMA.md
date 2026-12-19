@@ -136,6 +136,12 @@ No public access. Written only via the service role.
 ### `enquiries`
 `name`, `email`, `message`, `handled`. The `/contact` form writes here.
 
+### `enquiry_replies`
+`enquiry_id` (FK to `enquiries`, `on delete cascade`), `channel` (`email` or
+`whatsapp`), `message`. A copy of each reply staff write in `/admin`. It records
+what was handed to Gmail or WhatsApp, not that it was delivered. Service role
+only, like `enquiries`.
+
 ---
 
 ## Capacity model and the double-booking guard

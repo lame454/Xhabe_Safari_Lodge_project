@@ -28,7 +28,7 @@ export default function NotFound() {
             Lost in the Bush?
           </h1>
           <p className="font-body text-sm text-white/65 leading-loose mb-10">
-            The page you were looking for doesn't exist — but there's plenty of wild country to explore. Let us guide you back.
+            The page you were looking for doesn't exist, but there's plenty of wild country to explore. Let us guide you back.
           </p>
           <div className="flex flex-wrap gap-4 justify-center">
             <Button href="/" variant="primary">

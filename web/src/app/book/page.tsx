@@ -18,7 +18,7 @@ import {
 } from "@/lib/data/rates";
 
 export const metadata: Metadata = {
-  title: "Check Availability | Xhabe Safari Lodge — Chobe, Botswana",
+  title: "Check Availability | Xhabe Safari Lodge, Chobe, Botswana",
   description:
     "Check live availability at Xhabe Safari Lodge and request your stay. Nine luxury tented chalets and camping in the Chobe District, Botswana.",
 };
@@ -128,7 +128,7 @@ export default async function BookPage({ searchParams }: PageProps) {
                 items: [
                   "Kasane International Airport is the nearest airport",
                   "Transfers from the airport or any entry point can be arranged",
-                  "Savuti transfers are priced per person — see the rates page",
+                  "Savuti transfers are priced per person (see the rates page)",
                   "Free parking at the lodge if you are driving yourself",
                 ],
               },
@@ -139,7 +139,7 @@ export default async function BookPage({ searchParams }: PageProps) {
                   "Wide-brimmed hat, sunscreen and insect repellent",
                   "Binoculars and a camera with a zoom lens",
                   "A light jacket for early morning and night drives",
-                  "Swimwear — the pool is 15 by 7 metres",
+                  "Swimwear: the pool is 15 by 7 metres",
                 ],
               },
             ]}

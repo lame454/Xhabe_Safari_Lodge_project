@@ -18,7 +18,7 @@ const guestsSchema = z.coerce
   .number()
   .int()
   .min(1)
-  .max(MAX_GUESTS, `We can sleep up to ${MAX_GUESTS} guests — please get in touch for a larger party.`);
+  .max(MAX_GUESTS, `We can sleep up to ${MAX_GUESTS} guests. Please get in touch for a larger party.`);
 
 function isPastDate(date: string) {
   return date < new Date().toISOString().slice(0, 10);

@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { roomsNeeded } from "./capacity";
-import type { BookingRow, EnquiryRow } from "./types";
+import type { BookingRow, EnquiryReplyRow, EnquiryRow } from "./types";
 
 export interface AdminBooking extends BookingRow {
   /** Package name resolved from the join, or null when none was chosen. */
@@ -8,6 +8,11 @@ export interface AdminBooking extends BookingRow {
   /** Chalets this booking occupies — ceil(guests / 2). */
   chalets: number;
   nights: number;
+}
+
+export interface AdminEnquiry extends EnquiryRow {
+  /** Replies written in the dashboard, oldest first. */
+  replies: EnquiryReplyRow[];
 }
 
 function nightsBetween(checkIn: string, checkOut: string): number {
@@ -59,9 +64,28 @@ export async function getAdminBookings(): Promise<{
   }
 }
 
-/** Recent website enquiries, newest first. */
+/**
+ * Saved replies for these enquiries, oldest first. A failure is logged and
+ * gives an empty history: the enquiries themselves still have to show.
+ */
+async function getEnquiryReplies(enquiryIds: string[]): Promise<EnquiryReplyRow[]> {
+  if (enquiryIds.length === 0) return [];
+  const { data, error } = await createAdminClient()
+    .from("enquiry_replies")
+    .select("*")
+    .in("enquiry_id", enquiryIds)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Enquiry replies query failed:", error.message);
+    return [];
+  }
+  return (data ?? []) as EnquiryReplyRow[];
+}
+
+/** Recent website enquiries, newest first, each with its saved replies. */
 export async function getAdminEnquiries(): Promise<{
-  enquiries: EnquiryRow[];
+  enquiries: AdminEnquiry[];
   error: string | null;
 }> {
   try {
@@ -76,7 +100,15 @@ export async function getAdminEnquiries(): Promise<{
       console.error("Admin enquiries query failed:", error.message);
       return { enquiries: [], error: "Could not load enquiries." };
     }
-    return { enquiries: (data ?? []) as EnquiryRow[], error: null };
+    const enquiries = (data ?? []) as EnquiryRow[];
+    const replies = await getEnquiryReplies(enquiries.map((e) => e.id));
+    return {
+      enquiries: enquiries.map((e) => ({
+        ...e,
+        replies: replies.filter((reply) => reply.enquiry_id === e.id),
+      })),
+      error: null,
+    };
   } catch (err) {
     console.error("Admin enquiries query threw:", err);
     return { enquiries: [], error: "Could not reach the database." };

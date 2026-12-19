@@ -100,3 +100,12 @@ export interface EnquiryRow {
   handled: boolean;
   created_at: string;
 }
+
+/** A reply to an enquiry, written in /admin and handed to Gmail or WhatsApp. */
+export interface EnquiryReplyRow {
+  id: string;
+  enquiry_id: string;
+  channel: "email" | "whatsapp";
+  message: string;
+  created_at: string;
+}

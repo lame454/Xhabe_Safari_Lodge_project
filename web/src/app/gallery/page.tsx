@@ -10,9 +10,9 @@ import { getGalleryImages } from "@/lib/data/gallery";
 import { getActivityBySlug } from "@/lib/data/activities";
 
 export const metadata: Metadata = {
-  title: "Gallery | Xhabe Safari Lodge — Chobe, Botswana",
+  title: "Gallery | Xhabe Safari Lodge, Chobe, Botswana",
   description:
-    "Photographs of Xhabe Safari Lodge — the tented chalets, the lounge and boma, the pool above the Chobe floodplain, and the wildlife that comes to the doorstep.",
+    "Photographs of Xhabe Safari Lodge: the tented chalets, the lounge and boma, the pool above the Chobe floodplain, and the wildlife that comes to the doorstep.",
 };
 
 interface PageProps {

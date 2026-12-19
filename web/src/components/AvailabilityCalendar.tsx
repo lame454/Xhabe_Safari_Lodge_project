@@ -350,7 +350,7 @@ export default function AvailabilityCalendar({ roomsNeeded, checkIn, checkOut, o
                       onClick={() => handleSelect(key)}
                       onMouseEnter={() => setHovered(key)}
                       onFocus={() => setHovered(key)}
-                      aria-label={`${formatLong(key)} — ${stateLabel}`}
+                      aria-label={`${formatLong(key)}: ${stateLabel}`}
                       aria-pressed={isCheckIn || isCheckOut}
                       className={`relative aspect-square flex flex-col items-center justify-center font-body text-xs transition-colors duration-150 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-amber focus-visible:ring-inset ${tone}`}
                     >
@@ -402,7 +402,7 @@ export default function AvailabilityCalendar({ roomsNeeded, checkIn, checkOut, o
             </span>
           ) : checkIn ? (
             <span className="text-base-dark/60">
-              Check-in {formatLong(checkIn)} — now pick your check-out date.
+              Check-in {formatLong(checkIn)}. Now pick your check-out date.
             </span>
           ) : (
             <span className="text-base-dark/50">Pick a check-in date to start.</span>

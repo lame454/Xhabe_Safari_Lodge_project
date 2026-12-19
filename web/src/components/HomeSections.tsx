@@ -234,7 +234,7 @@ export function QuoteBandSection({
           &ldquo;{quote}&rdquo;
         </blockquote>
         <cite className="font-body text-xs md:text-sm uppercase tracking-wider font-semibold not-italic block">
-          — {author}
+          {author}
           <span className="text-white/60 font-normal ml-2">via {source}</span>
         </cite>
       </div>

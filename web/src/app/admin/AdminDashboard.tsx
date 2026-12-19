@@ -16,7 +16,9 @@ import {
   MessageCircle,
   AlertTriangle,
 } from "lucide-react";
-import type { AdminBooking } from "@/lib/data/adminBookings";
+import ActionButton from "./ActionButton";
+import EnquiryCard from "./EnquiryCard";
+import type { AdminBooking, AdminEnquiry } from "@/lib/data/adminBookings";
 import type { BookingStatus, EnquiryRow } from "@/lib/data/types";
 import type { WhatsAppHealth } from "@/lib/whatsapp";
 import { TOTAL_CHALETS } from "@/lib/data/capacity";
@@ -27,6 +29,13 @@ import {
   sendToLodgeInbox,
   shortReference,
 } from "@/lib/web3forms";
+import {
+  claimTab,
+  formatDateTime,
+  gmailComposeHref,
+  isMobileDevice,
+  mailtoHref,
+} from "@/lib/admin/compose";
 import {
   decisionPlainText,
   decisionSubject,
@@ -42,7 +51,7 @@ interface OccupancyDay {
 
 interface Props {
   bookings: AdminBooking[];
-  enquiries: EnquiryRow[];
+  enquiries: AdminEnquiry[];
   occupancy: OccupancyDay[];
   loadError: string | null;
   whatsapp: WhatsAppHealth;
@@ -62,25 +71,37 @@ function formatDate(value: string): string {
   });
 }
 
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function isPast(checkOut: string): boolean {
   return checkOut < new Date().toISOString().slice(0, 10);
+}
+
+/** The message panel open under a booking, with the text as staff last left it. */
+interface Composing {
+  id: string;
+  decision: Decision;
+  subject: string;
+  message: string;
+}
+
+/** The parts of a booking the guest message templates are written from. */
+function messageDetails(booking: AdminBooking) {
+  return {
+    first_name: booking.first_name,
+    last_name: booking.last_name,
+    check_in: booking.check_in,
+    check_out: booking.check_out,
+    guests: booking.guests,
+    phone: booking.phone,
+    package_name: booking.package_name,
+  };
 }
 
 /** The green note shown once a status change has been saved. */
 function statusNotice(booking: AdminBooking | undefined, status: BookingStatus): string {
   const who = booking ? `${booking.first_name} ${booking.last_name}'s booking` : "The booking";
-  if (status === "confirmed") return `${who} is confirmed. It is now under Confirmed.`;
+  if (status === "confirmed") return `${who} is confirmed. It is now under Confirmed, where you can still email or WhatsApp the guest.`;
   if (status === "cancelled") {
-    return `${who} is declined and its chalets are free again. It is now under "declined & cancelled".`;
+    return `${who} is declined and its chalets are free again. It is now under "declined & cancelled", where you can still email or WhatsApp the guest.`;
   }
   return `${who} is back under Awaiting confirmation.`;
 }
@@ -88,50 +109,6 @@ function statusNotice(booking: AdminBooking | undefined, status: BookingStatus):
 /** Scrolls a banner into view when it appears, so it isn't missed lower down the page. */
 function revealOnMount(el: HTMLElement | null) {
   el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-
-/**
- * Opens a new tab straight away, while the click still counts as the user's,
- * so the browser doesn't block it as a popup. Not opened with "noopener":
- * that makes window.open return null, leaving no way to send the tab on. The
- * link back to this page is cut by hand instead.
- */
-function claimTab(): Window | null {
-  const tab = window.open("about:blank", "_blank");
-  if (tab) tab.opener = null;
-  return tab;
-}
-
-/**
- * Gmail's compose screen in a desktop browser, with the message filled in.
- * Encoded with encodeURIComponent rather than URLSearchParams, which turns
- * spaces into "+" signs.
- */
-function gmailComposeHref(to: string, subject: string, body: string): string {
-  const query = [
-    "view=cm",
-    "fs=1",
-    `to=${encodeURIComponent(to)}`,
-    `su=${encodeURIComponent(subject)}`,
-    `body=${encodeURIComponent(body)}`,
-  ].join("&");
-  return `https://mail.google.com/mail/?${query}`;
-}
-
-/** A new email to the guest in the device's mail app (the Gmail app on most phones). */
-function mailtoHref(to: string, subject: string, body: string): string {
-  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
-
-/**
- * Phones and tablets send mail.google.com links to the Gmail app or its mobile
- * site, which drop the compose details and just show the inbox. There a mailto
- * link is what opens a new email with everything filled in.
- */
-function isMobileDevice(): boolean {
-  const ua = navigator.userAgent;
-  const iPadAsMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
-  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || iPadAsMac;
 }
 
 /**
@@ -181,7 +158,7 @@ function backlogEmail(awaiting: AdminBooking[], recentEnquiries: EnquiryRow[]) {
 }
 
 export default function AdminDashboard({
-  bookings,
+  bookings: savedBookings,
   enquiries,
   occupancy,
   loadError,
@@ -195,8 +172,39 @@ export default function AdminDashboard({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showCancelled, setShowCancelled] = useState(false);
-  /** Which booking is mid-decision, and which way it is going. */
-  const [composing, setComposing] = useState<{ id: string; decision: Decision } | null>(null);
+  /** The booking whose message panel is open, before or after its decision is saved. */
+  const [composing, setComposing] = useState<Composing | null>(null);
+
+  /**
+   * Statuses saved here that the server's list doesn't show yet. Opening Gmail
+   * or WhatsApp puts this page in the background, where its refresh can be
+   * delayed, so a decided booking moves without waiting for it. A fresh list
+   * from the server replaces these.
+   */
+  const [savedStatuses, setSavedStatuses] = useState<Record<string, BookingStatus>>({});
+  const [lastSavedBookings, setLastSavedBookings] = useState(savedBookings);
+  if (savedBookings !== lastSavedBookings) {
+    setLastSavedBookings(savedBookings);
+    setSavedStatuses({});
+  }
+  const bookings = savedBookings.map((b) => ({ ...b, status: savedStatuses[b.id] ?? b.status }));
+
+  /** Opens the message panel under a booking, starting from the lodge's template. */
+  function openComposer(id: string, decision: Decision) {
+    const booking = bookings.find((b) => b.id === id);
+    if (!booking) return;
+    const details = messageDetails(booking);
+    setComposing({
+      id,
+      decision,
+      subject: decisionSubject(decision, details),
+      message: decisionPlainText(decision, details),
+    });
+  }
+
+  function editMessage(changes: Partial<Pick<Composing, "subject" | "message">>) {
+    setComposing((current) => (current ? { ...current, ...changes } : current));
+  }
 
   async function setStatus(
     id: string,
@@ -221,8 +229,11 @@ export default function AdminDashboard({
       }
 
       // The site sends the guest nothing. Telling them is done by staff, from
-      // the WhatsApp or email buttons in the composer.
-      setComposing(null);
+      // the WhatsApp or email buttons in the composer, which stays open on the
+      // booking after the decision so either can still be used.
+      setSavedStatuses((current) => ({ ...current, [id]: status }));
+      if (status === "pending") setComposing(null);
+      if (status === "cancelled") setShowCancelled(true);
       setNotice(statusNotice(bookings.find((b) => b.id === id), status));
       // Re-run the server component so the list and occupancy strip both
       // reflect the change without a manual reload.
@@ -380,17 +391,18 @@ export default function AdminDashboard({
           </p>
         )}
 
-        {/* At a glance */}
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {/* At a glance: each figure links to its part of the page */}
+        <section aria-label="At a glance" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: "Awaiting decision", value: awaiting.length, accent: awaiting.length > 0 },
-            { label: "Chalets held by those", value: chaletsHeldByPending, accent: false },
-            { label: "Confirmed upcoming", value: confirmed.length, accent: false },
-            { label: "Enquiries", value: enquiries.length, accent: false },
+            { label: "Awaiting decision", value: awaiting.length, accent: awaiting.length > 0, target: "awaiting" },
+            { label: "Chalets held by those", value: chaletsHeldByPending, accent: false, target: "nights" },
+            { label: "Confirmed upcoming", value: confirmed.length, accent: false, target: "confirmed" },
+            { label: "Enquiries", value: enquiries.length, accent: false, target: "enquiries" },
           ].map((stat) => (
-            <div
+            <a
               key={stat.label}
-              className={`border p-4 bg-white ${
+              href={`#${stat.target}`}
+              className={`block border p-4 bg-white transition-colors hover:border-accent-amber hover:bg-base-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-amber ${
                 stat.accent ? "border-accent-amber" : "border-base-dark/10"
               }`}
             >
@@ -400,7 +412,7 @@ export default function AdminDashboard({
               <div className="font-body text-[10px] uppercase tracking-wider text-base-dark/50">
                 {stat.label}
               </div>
-            </div>
+            </a>
           ))}
         </section>
 
@@ -452,11 +464,11 @@ export default function AdminDashboard({
         </section>
 
         {/* Next 14 nights */}
-        <section>
+        <section id="nights" className="scroll-mt-6">
           <h2 className="font-display text-xl text-base-dark mb-1">Next 14 nights</h2>
           <p className="font-body text-xs text-base-dark/50 mb-4">
             Chalets still free each night, out of {TOTAL_CHALETS}. Pending requests are already
-            counted — declining one puts its chalets back.
+            counted. Declining one puts its chalets back.
           </p>
           <div className="flex gap-1 overflow-x-auto pb-2">
             {occupancy.map((day) => {
@@ -465,7 +477,7 @@ export default function AdminDashboard({
               return (
                 <div
                   key={day.date}
-                  title={`${formatDate(day.date)} — ${day.roomsRemaining} of ${day.capacity} free`}
+                  title={`${formatDate(day.date)}: ${day.roomsRemaining} of ${day.capacity} free`}
                   className={`flex-1 min-w-[44px] border p-2 text-center ${
                     full
                       ? "border-red-200 bg-red-50"
@@ -496,6 +508,7 @@ export default function AdminDashboard({
 
         {/* Awaiting decision */}
         <BookingSection
+          id="awaiting"
           title="Awaiting your decision"
           empty="Nothing waiting. New booking requests appear here."
           bookings={awaiting}
@@ -503,13 +516,15 @@ export default function AdminDashboard({
           pending={pending}
           onSetStatus={setStatus}
           composing={composing}
-          onCompose={(id, decision) => setComposing({ id, decision })}
+          onCompose={openComposer}
+          onEditMessage={editMessage}
           onCancelCompose={() => setComposing(null)}
           actions={["confirm", "decline"]}
         />
 
         {/* Confirmed */}
         <BookingSection
+          id="confirmed"
           title="Confirmed"
           empty="No confirmed stays coming up."
           bookings={confirmed}
@@ -517,9 +532,10 @@ export default function AdminDashboard({
           pending={pending}
           onSetStatus={setStatus}
           composing={composing}
-          onCompose={(id, decision) => setComposing({ id, decision })}
+          onCompose={openComposer}
+          onEditMessage={editMessage}
           onCancelCompose={() => setComposing(null)}
-          actions={["decline"]}
+          actions={["message", "decline"]}
         />
 
         {/* Past */}
@@ -532,7 +548,8 @@ export default function AdminDashboard({
             pending={pending}
             onSetStatus={setStatus}
           composing={composing}
-          onCompose={(id, decision) => setComposing({ id, decision })}
+          onCompose={openComposer}
+          onEditMessage={editMessage}
           onCancelCompose={() => setComposing(null)}
             actions={[]}
             muted
@@ -558,9 +575,10 @@ export default function AdminDashboard({
                 pending={pending}
                 onSetStatus={setStatus}
                 composing={composing}
-                onCompose={(id, decision) => setComposing({ id, decision })}
+                onCompose={openComposer}
+          onEditMessage={editMessage}
                 onCancelCompose={() => setComposing(null)}
-                actions={["reinstate"]}
+                actions={["message", "reinstate"]}
                 muted
               />
             )}
@@ -568,30 +586,14 @@ export default function AdminDashboard({
         )}
 
         {/* Enquiries */}
-        <section>
+        <section id="enquiries" className="scroll-mt-6">
           <h2 className="font-display text-xl text-base-dark mb-4">Recent enquiries</h2>
           {enquiries.length === 0 ? (
             <p className="font-body text-sm text-base-dark/50">No enquiries yet.</p>
           ) : (
             <ul className="space-y-3">
               {enquiries.map((enquiry) => (
-                <li key={enquiry.id} className="border border-base-dark/10 bg-white p-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                    <span className="font-display text-base text-base-dark">{enquiry.name}</span>
-                    <span className="font-body text-[11px] text-base-dark/40">
-                      {formatDateTime(enquiry.created_at)} · Ref {shortReference(enquiry.id)}
-                    </span>
-                  </div>
-                  <a
-                    href={`mailto:${enquiry.email}`}
-                    className="inline-flex items-center gap-1.5 font-body text-xs text-accent-amber hover:underline mb-3"
-                  >
-                    <Mail className="w-3.5 h-3.5" /> {enquiry.email}
-                  </a>
-                  <p className="font-body text-sm text-base-dark/75 whitespace-pre-wrap leading-relaxed">
-                    {enquiry.message}
-                  </p>
-                </li>
+                <EnquiryCard key={enquiry.id} enquiry={enquiry} />
               ))}
             </ul>
           )}
@@ -603,7 +605,9 @@ export default function AdminDashboard({
 
 // ============================================================================
 
-type Action = "confirm" | "decline" | "reinstate";
+type Action = "message" | "confirm" | "decline" | "reinstate";
+
+type EditMessage = (changes: Partial<Pick<Composing, "subject" | "message">>) => void;
 
 type SetStatus = (
   id: string,
@@ -619,40 +623,36 @@ type SetStatus = (
  * already made. The message starts from the lodge's template for that decision
  * and staff can edit it here. The site sends the guest nothing itself: the main
  * button saves the decision and opens Gmail addressed to the guest, and staff
- * press Send there. WhatsApp is offered too when the guest gave a usable number.
+ * press Send there. WhatsApp is always offered too: without a usable number it
+ * opens with the message and staff choose the contact.
+ *
+ * Once the decision is saved the panel stays with the booking, and its buttons
+ * only open the message, so staff can use both channels or write again later.
  */
 function DecisionComposer({
   booking,
-  decision,
+  composing,
   busy,
   onCancel,
+  onEditMessage,
   onSetStatus,
 }: {
   booking: AdminBooking;
-  decision: Decision;
+  composing: Composing;
   busy: boolean;
   onCancel: () => void;
+  onEditMessage: EditMessage;
   onSetStatus: SetStatus;
 }) {
-  const forMessage = {
-    first_name: booking.first_name,
-    last_name: booking.last_name,
-    check_in: booking.check_in,
-    check_out: booking.check_out,
-    guests: booking.guests,
-    phone: booking.phone,
-    package_name: booking.package_name,
-  };
-
-  const [subject, setSubject] = useState(() => decisionSubject(decision, forMessage));
-  const [message, setMessage] = useState(() => decisionPlainText(decision, forMessage));
-
+  const { decision, subject, message } = composing;
+  /** The decision is already saved, so the buttons only open the message. */
+  const decided = booking.status === decision;
   const confirming = decision === "confirmed";
   const whatsappNumber = toWhatsappNumber(booking.phone);
   const gmailHref = gmailComposeHref(booking.email, subject, message);
-  const whatsappHref = whatsappNumber
-    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`
-    : null;
+  // Without a number WhatsApp still opens with the message, and asks staff to
+  // pick who to send it to.
+  const whatsappHref = `https://wa.me/${whatsappNumber ?? ""}?text=${encodeURIComponent(message)}`;
 
   /**
    * Saves the decision, then sends the already-open tab on to the message.
@@ -660,6 +660,10 @@ function DecisionComposer({
    * is blocked as a popup.
    */
   async function decideAndOpen(href: string) {
+    if (decided) {
+      window.open(href, "_blank", "noopener,noreferrer");
+      return;
+    }
     const tab = claimTab();
     const ok = await onSetStatus(booking.id, decision);
     if (ok && tab) tab.location.href = href;
@@ -672,7 +676,7 @@ function DecisionComposer({
    */
   async function decideAndEmail() {
     if (!isMobileDevice()) return decideAndOpen(gmailHref);
-    const ok = await onSetStatus(booking.id, decision);
+    const ok = decided || (await onSetStatus(booking.id, decision));
     if (ok) window.location.href = mailtoHref(booking.email, subject, message);
   }
 
@@ -682,9 +686,17 @@ function DecisionComposer({
     "w-full font-body text-sm border border-base-dark/20 bg-white px-3 py-2 mb-3 focus:outline-none focus:border-accent-amber";
 
   return (
-    <div className="mt-5 pt-5 border-t border-base-dark/10">
+    <div
+      ref={decided ? revealOnMount : undefined}
+      className="mt-5 pt-5 border-t border-base-dark/10"
+    >
       <p className="font-body text-sm text-base-dark/80 mb-4">
-        {confirming ? (
+        {decided ? (
+          <>
+            <strong>{booking.first_name}</strong>&apos;s booking is{" "}
+            {confirming ? "confirmed" : "declined"}. You can still send them this message.
+          </>
+        ) : confirming ? (
           <>
             Confirming <strong>{booking.first_name}</strong>&apos;s stay. Their chalets are
             already held, so the calendar won&apos;t change.
@@ -710,7 +722,7 @@ function DecisionComposer({
         id={`subject-${booking.id}`}
         type="text"
         value={subject}
-        onChange={(event) => setSubject(event.target.value)}
+        onChange={(event) => onEditMessage({ subject: event.target.value })}
         className={fieldInput}
       />
 
@@ -721,7 +733,7 @@ function DecisionComposer({
         id={`message-${booking.id}`}
         rows={12}
         value={message}
-        onChange={(event) => setMessage(event.target.value)}
+        onChange={(event) => onEditMessage({ message: event.target.value })}
         className={`${fieldInput} resize-y leading-relaxed`}
       />
 
@@ -730,19 +742,23 @@ function DecisionComposer({
           busy={busy}
           onClick={decideAndEmail}
           icon={<Mail className="w-4 h-4" />}
-          label={confirming ? "Confirm & open Gmail" : "Decline & open Gmail"}
-          tone={confirming ? "primary" : "danger"}
+          label={decided ? "Open Gmail" : confirming ? "Confirm & open Gmail" : "Decline & open Gmail"}
+          tone={decided || confirming ? "primary" : "danger"}
         />
 
-        {whatsappHref && (
-          <ActionButton
-            busy={busy}
-            onClick={() => decideAndOpen(whatsappHref)}
-            icon={<MessageCircle className="w-4 h-4" />}
-            label={confirming ? "Confirm & open WhatsApp" : "Decline & open WhatsApp"}
-            tone="whatsapp"
-          />
-        )}
+        <ActionButton
+          busy={busy}
+          onClick={() => decideAndOpen(whatsappHref)}
+          icon={<MessageCircle className="w-4 h-4" />}
+          label={
+            decided
+              ? "Open WhatsApp"
+              : confirming
+                ? "Confirm & open WhatsApp"
+                : "Decline & open WhatsApp"
+          }
+          tone="whatsapp"
+        />
 
         <button
           type="button"
@@ -750,13 +766,16 @@ function DecisionComposer({
           disabled={busy}
           className="font-body text-xs uppercase tracking-wider text-base-dark/50 hover:text-base-dark px-3 disabled:opacity-50"
         >
-          Back
+          {decided ? "Close" : "Back"}
         </button>
       </div>
 
       <p className="font-body text-[11px] text-base-dark/40 mt-3">
         Gmail opens in a new tab with this message to {booking.email}
-        {whatsappNumber ? ` (or WhatsApp, to +${whatsappNumber})` : ""}. Nothing reaches the guest
+        {whatsappNumber
+          ? ` (or WhatsApp, to +${whatsappNumber})`
+          : `. ${booking.phone ? "The phone number given doesn't work with WhatsApp" : "This guest gave no phone number"}, so WhatsApp will ask you to choose the contact`}
+        . Nothing reaches the guest
         until you press Send there.
       </p>
     </div>
@@ -764,6 +783,7 @@ function DecisionComposer({
 }
 
 function BookingSection({
+  id,
   title,
   empty,
   bookings,
@@ -774,8 +794,10 @@ function BookingSection({
   muted = false,
   composing,
   onCompose,
+  onEditMessage,
   onCancelCompose,
 }: {
+  id?: string;
   title: string;
   empty: string;
   bookings: AdminBooking[];
@@ -784,12 +806,13 @@ function BookingSection({
   onSetStatus: SetStatus;
   actions: Action[];
   muted?: boolean;
-  composing: { id: string; decision: Decision } | null;
+  composing: Composing | null;
   onCompose: (id: string, decision: Decision) => void;
+  onEditMessage: EditMessage;
   onCancelCompose: () => void;
 }) {
   return (
-    <section>
+    <section id={id} className="scroll-mt-6">
       {title && <h2 className="font-display text-xl text-base-dark mb-4">{title}</h2>}
       {bookings.length === 0 ? (
         empty ? (
@@ -866,6 +889,20 @@ function BookingSection({
 
                   {actions.length > 0 && !isComposing && (
                     <div className="flex flex-wrap gap-2">
+                      {actions.includes("message") && booking.status !== "pending" && (
+                        <ActionButton
+                          busy={false}
+                          onClick={() => onCompose(booking.id, booking.status as Decision)}
+                          icon={
+                            <>
+                              <Mail className="w-4 h-4" />
+                              <MessageCircle className="w-4 h-4" />
+                            </>
+                          }
+                          label="Email or WhatsApp"
+                          tone="ghost"
+                        />
+                      )}
                       {actions.includes("confirm") && (
                         <ActionButton
                           busy={busy}
@@ -901,9 +938,10 @@ function BookingSection({
                 {isComposing && composing && (
                   <DecisionComposer
                     booking={booking}
-                    decision={composing.decision}
-                    busy={busy}
+                    composing={composing}
+                    busy={busy && booking.status !== composing.decision}
                     onCancel={onCancelCompose}
+                    onEditMessage={onEditMessage}
                     onSetStatus={onSetStatus}
                   />
                 )}
@@ -928,39 +966,5 @@ function StatusPill({ status }: { status: BookingStatus }) {
     >
       {status}
     </span>
-  );
-}
-
-function ActionButton({
-  busy,
-  onClick,
-  icon,
-  label,
-  tone,
-}: {
-  busy: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-  tone: "primary" | "danger" | "ghost" | "whatsapp";
-}) {
-  const tones = {
-    primary: "bg-accent-amber text-white hover:bg-base-dark active:bg-base-dark",
-    danger:
-      "border border-red-200 text-red-700 hover:bg-red-600 hover:text-white hover:border-red-600 active:bg-red-600 active:text-white",
-    ghost:
-      "border border-base-dark/20 text-base-dark/70 hover:bg-base-dark hover:text-white active:bg-base-dark active:text-white",
-    whatsapp: "bg-[#25D366] text-white hover:bg-[#128C4A] active:bg-[#128C4A]",
-  };
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={busy}
-      className={`inline-flex items-center gap-1.5 font-body text-xs font-semibold uppercase tracking-wider px-4 py-2.5 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-amber focus-visible:ring-offset-2 ${tones[tone]}`}
-    >
-      {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : icon}
-      {label}
-    </button>
   );
 }

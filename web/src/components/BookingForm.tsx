@@ -124,7 +124,7 @@ export default function BookingForm({ packages, preselectedPackageId }: Props) {
 
       if (body.available) {
         setStatus("available");
-        setMessage(`Good news — chalets are available for those dates (${body.roomsRemaining} remaining).`);
+        setMessage(`Good news: chalets are available for those dates (${body.roomsRemaining} remaining).`);
       } else {
         setStatus("unavailable");
         setMessage(body.reason ?? "Fully booked for those dates. Try a different range or contact us directly.");
@@ -287,7 +287,7 @@ export default function BookingForm({ packages, preselectedPackageId }: Props) {
             .filter((pkg) => !pkg.id.startsWith("pkg-")) // only real DB UUIDs are valid FK values
             .map((pkg) => (
               <option key={pkg.id} value={pkg.id}>
-                {pkg.name} — {pkg.nights} {pkg.nights === 1 ? "Night" : "Nights"}
+                {pkg.name}: {pkg.nights} {pkg.nights === 1 ? "Night" : "Nights"}
               </option>
             ))}
         </select>

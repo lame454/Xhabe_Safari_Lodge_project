@@ -60,7 +60,7 @@ export default async function ReviewsPage() {
               </h2>
               <p className="font-body text-sm text-base-dark/70 leading-relaxed mb-8">
                 We would rather show you nothing than show you words no guest actually said. If
-                you have stayed with us, we would genuinely like to hear how it went — and with
+                you have stayed with us, we would genuinely like to hear how it went, and with
                 your permission we will put it here.
               </p>
               <div className="flex flex-wrap gap-3 justify-center">
@@ -83,7 +83,7 @@ export default async function ReviewsPage() {
                 {tripAdvisor && (
                   <>
                     {" "}
-                    — or{" "}
+                    or{" "}
                     <a
                       href={tripAdvisor.url}
                       target="_blank"

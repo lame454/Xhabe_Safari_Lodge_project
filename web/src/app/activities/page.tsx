@@ -10,7 +10,7 @@ import { ACTIVITIES } from "@/lib/data/activities";
 import { getGalleryImages, filterByActivity, previewImageByActivity } from "@/lib/data/gallery";
 
 export const metadata: Metadata = {
-  title: "Activities | Xhabe Safari Lodge — Chobe, Botswana",
+  title: "Activities | Xhabe Safari Lodge, Chobe, Botswana",
   description:
     "Game drives, Chobe River boat cruises, sundowners, village tours and Victoria Falls day trips from Xhabe Safari Lodge in Chobe, Botswana.",
 };
@@ -151,7 +151,7 @@ export default async function ActivitiesPage() {
             <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3">
               {[
                 "Well-maintained fleet for activities",
-                "24-hour security — CCTV, electric fence and guard",
+                "24-hour security: CCTV, electric fence and guard",
                 "Free parking",
                 "Safety briefing on arrival",
                 "Fire services throughout the lodge",

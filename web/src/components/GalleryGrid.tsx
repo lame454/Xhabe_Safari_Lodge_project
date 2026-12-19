@@ -109,7 +109,7 @@ export default function GalleryGrid({ images, activitySlug, activityLabel }: Pro
             // plainly and show the full gallery instead of an empty grid.
             <p className="font-body text-sm text-base-dark/80">
               Photos of <span className="font-semibold">{activityLabel}</span> haven&apos;t been
-              added to the gallery yet — showing the full gallery meanwhile.
+              added to the gallery yet, so here is the full gallery.
             </p>
           )}
         </div>

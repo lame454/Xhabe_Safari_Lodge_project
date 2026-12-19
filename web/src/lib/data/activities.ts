@@ -53,7 +53,7 @@ export const ACTIVITIES: Activity[] = [
     icon: Ship,
     name: "Boat Cruise",
     description:
-      "A cruise on the Chobe from Kasane, where the river's edge delivers game viewing you cannot get from a vehicle — elephant coming down to drink, hippo pods, and a great deal of the park's 450-plus bird species.",
+      "A cruise on the Chobe from Kasane, where the river's edge delivers game viewing you cannot get from a vehicle: elephant coming down to drink, hippo pods, and a great deal of the park's 450-plus bird species.",
     included: "Optional, at extra cost",
     image: "/images/floodplain-from-pool.jpg",
     imageAlt: "The Chobe River floodplain stretching to the horizon, seen from the lodge plateau",
@@ -64,7 +64,7 @@ export const ACTIVITIES: Activity[] = [
     icon: Fish,
     name: "Fishing & Canoe",
     description:
-      "Out onto the Chobe in a mokoro, poled by a guide who knows the channels. A quiet counterpoint to the drives — and the fishing is good.",
+      "Out onto the Chobe in a mokoro, poled by a guide who knows the channels. A quiet counterpoint to the drives, and the fishing is good.",
     included: "Available on request",
     image: "/images/mokoro-chobe-river.jpg",
     imageAlt:
@@ -87,7 +87,7 @@ export const ACTIVITIES: Activity[] = [
     icon: Users,
     name: "Village Tour",
     description:
-      "A walk through a neighbouring village to meet the community the lodge is part of — every one of its ten staff comes from the Chobe Enclave.",
+      "A walk through a neighbouring village to meet the community the lodge is part of. Every one of its ten staff comes from the Chobe Enclave.",
     included: "Included in the rate",
     image: "/images/lodge-pathway-dusk.jpg",
     imageAlt: "A lamp-lit gravel pathway through the lodge grounds at dusk",
